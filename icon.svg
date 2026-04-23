@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#5e35b1"/>
+  <rect x="76" y="96" width="360" height="320" rx="28" fill="#ffffff"/>
+  <rect x="108" y="140" width="296" height="28" rx="14" fill="#e9ddff"/>
+  <rect x="108" y="192" width="296" height="20" rx="10" fill="#d7c6ff"/>
+  <rect x="108" y="236" width="296" height="20" rx="10" fill="#d7c6ff"/>
+  <rect x="108" y="280" width="296" height="20" rx="10" fill="#d7c6ff"/>
+  <rect x="108" y="324" width="180" height="48" rx="24" fill="#157347"/>
+  <text x="198" y="357" font-family="Arial, Helvetica, sans-serif" font-size="28" text-anchor="middle" fill="#ffffff">EUCHRE</text>
+  <text x="256" y="456" font-family="Arial, Helvetica, sans-serif" font-size="46" text-anchor="middle" fill="#ffffff">E</text>
+</svg>

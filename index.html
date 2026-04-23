@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Euchre Personal Scorekeeper</title>
+  <meta name="theme-color" content="#5e35b1" />
+  <meta name="description" content="Personal Euchre scorekeeper for tracking 7 games, game totals, partners, and starter of the deal." />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <style>
+    :root {
+      --bg: #f5f3fb;
+      --card: #ffffff;
+      --text: #231b33;
+      --muted: #6e6780;
+      --accent: #5e35b1;
+      --accent-soft: #efe8ff;
+      --border: #ddd6f3;
+      --good: #157347;
+      --shadow: 0 10px 30px rgba(59, 32, 112, 0.12);
+      --radius: 20px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: linear-gradient(180deg, #ede7f6 0%, var(--bg) 40%, #faf8ff 100%);
+      color: var(--text);
+    }
+    .app { max-width: 760px; margin: 0 auto; padding: 18px 14px 40px; }
+    .hero, .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .hero {
+      background: linear-gradient(135deg, #5e35b1, #7e57c2);
+      color: white;
+      padding: 22px 18px;
+      margin-bottom: 16px;
+    }
+    .hero h1 { margin: 0 0 8px; font-size: clamp(1.7rem, 4vw, 2.4rem); line-height: 1.1; }
+    .hero p { margin: 0; opacity: 0.95; line-height: 1.4; }
+    .card { padding: 16px; margin-bottom: 16px; }
+    .player-meta { display: grid; grid-template-columns: 120px 1fr; gap: 12px; align-items: end; }
+    label { display: block; font-size: 0.92rem; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+    input, select {
+      width: 100%;
+      border: 1px solid #cfc4ef;
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 1rem;
+      background: white;
+      color: var(--text);
+    }
+    .games { display: grid; gap: 12px; }
+    .game-row { border: 1px solid var(--border); border-radius: 16px; padding: 14px; background: #fcfbff; }
+    .game-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .game-header h3 { margin: 0; font-size: 1.05rem; }
+    .game-total-chip {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-radius: 999px;
+      padding: 7px 11px;
+      font-weight: 800;
+      font-size: 0.95rem;
+      white-space: nowrap;
+    }
+    .input-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .summary-box { border: 1px solid var(--border); border-radius: 16px; padding: 16px; background: #faf8ff; }
+    .summary-box .kicker {
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+    .summary-box .value { font-size: clamp(1.5rem, 4vw, 2.1rem); font-weight: 900; color: var(--good); }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 0.98rem;
+      font-weight: 800;
+      cursor: pointer;
+      background: var(--accent);
+      color: white;
+    }
+    button.secondary { background: #ece6fb; color: var(--accent); }
+    .hidden { display: none; }
+    .note { color: var(--muted); font-size: 0.92rem; line-height: 1.45; margin-top: 10px; }
+    @media (max-width: 640px) {
+      .player-meta, .input-grid, .summary { grid-template-columns: 1fr; }
+      .app { padding: 14px 10px 30px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section class="hero">
+      <h1>Euchre Personal Scorekeeper</h1>
+      <p>Track your own score over 7 games. Enter your game points, euchres, lone hands, who started the deal, and your partner for each game. The app calculates each game total and your overall score automatically.</p>
+    </section>
+
+    <section class="card">
+      <div class="player-meta">
+        <div>
+          <label for="playerNumber">Player #</label>
+          <select id="playerNumber"></select>
+        </div>
+        <div>
+          <label for="playerName">Name</label>
+          <select id="playerName"></select>
+        </div>
+      </div>
+      <p class="note">Scoring: game points + 2 points for each euchre + 4 points for each successful lone hand.</p>
+    </section>
+
+    <section class="card">
+      <div class="games" id="games"></div>
+    </section>
+
+    <section class="card">
+      <div class="summary">
+        <div class="summary-box">
+          <div class="kicker">Total Score Tonight</div>
+          <div class="value" id="grandTotal">0</div>
+        </div>
+        <div class="summary-box">
+          <div class="kicker">Games Entered</div>
+          <div class="value" id="gamesEntered">0 / 7</div>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="installBtn" class="hidden">Install App</button>
+        <button id="clearBtn" class="secondary">Start New Night</button>
+        <span id="saveStatus" class="note">Saved automatically on this device</span>
+      </div>
+      <p class="note">On Android, open the hosted URL in Chrome and use Install App or Add to Home Screen. On iPhone, open in Safari and use Share → Add to Home Screen.</p>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'euchre-personal-scorekeeper-pwa-v4';
+    const PLAYER_OPTIONS = ["Ann", "Bill", "Giulian", "Lynda", "Melanie", "Norman", "Scott", "Stephanie"];
+    const NUMBER_OPTIONS = ["1", "2", "3", "4", "5", "6", "7", "8"];
+
+    const gamesContainer = document.getElementById('games');
+    const playerNameSelect = document.getElementById('playerName');
+    const playerNumberSelect = document.getElementById('playerNumber');
+    const grandTotalEl = document.getElementById('grandTotal');
+    const gamesEnteredEl = document.getElementById('gamesEntered');
+    const clearBtn = document.getElementById('clearBtn');
+    const installBtn = document.getElementById('installBtn');
+    const saveStatus = document.getElementById('saveStatus');
+
+    const defaultState = {
+      playerName: '',
+      playerNumber: '',
+      games: Array.from({ length: 7 }, () => ({
+        gamePoints: '',
+        euchres: '',
+        alone: '',
+        starter: '',
+        partner: ''
+      }))
+    };
+
+    let deferredPrompt = null;
+    let state = loadState();
+
+    function cloneDefaultState() {
+      return JSON.parse(JSON.stringify(defaultState));
+    }
+
+    function buildOptions(items, selectedValue) {
+      let html = '<option value="">Select</option>';
+      items.forEach((item) => {
+        const selected = item === selectedValue ? ' selected' : '';
+        html += `<option value="${item}"${selected}>${item}</option>`;
+      });
+      return html;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return cloneDefaultState();
+        const parsed = JSON.parse(raw);
+        return {
+          playerName: parsed.playerName || '',
+          playerNumber: parsed.playerNumber || '',
+          games: Array.from({ length: 7 }, (_, i) => ({
+            gamePoints: parsed.games && parsed.games[i] ? parsed.games[i].gamePoints ?? '' : '',
+            euchres: parsed.games && parsed.games[i] ? parsed.games[i].euchres ?? '' : '',
+            alone: parsed.games && parsed.games[i] ? parsed.games[i].alone ?? '' : '',
+            starter: parsed.games && parsed.games[i] ? parsed.games[i].starter ?? '' : '',
+            partner: parsed.games && parsed.games[i] ? parsed.games[i].partner ?? '' : ''
+          }))
+        };
+      } catch {
+        return cloneDefaultState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      saveStatus.textContent = 'Saved automatically on this device';
+    }
+
+    function numericValue(value) {
+      const num = Number(value);
+      return Number.isFinite(num) ? num : 0;
+    }
+
+    function gameTotal(game) {
+      return numericValue(game.gamePoints) + numericValue(game.euchres) * 2 + numericValue(game.alone) * 4;
+    }
+
+    function renderTopDropdowns() {
+      playerNameSelect.innerHTML = buildOptions(PLAYER_OPTIONS, state.playerName);
+      playerNumberSelect.innerHTML = buildOptions(NUMBER_OPTIONS, state.playerNumber);
+    }
+
+    function renderGames() {
+      gamesContainer.innerHTML = '';
+      state.games.forEach((game, index) => {
+        const row = document.createElement('div');
+        row.className = 'game-row';
+        row.innerHTML = `
+          <div class="game-header">
+            <h3>Game ${index + 1}</h3>
+            <div class="game-total-chip">Game Total: <span id="game-total-${index}">${gameTotal(game)}</span></div>
+          </div>
+          <div class="input-grid">
+            <div>
+              <label for="gamePoints-${index}">Game Points</label>
+              <input id="gamePoints-${index}" type="number" min="0" step="1" inputmode="numeric" value="${game.gamePoints}">
+            </div>
+            <div>
+              <label for="euchres-${index}">Euchres</label>
+              <input id="euchres-${index}" type="number" min="0" step="1" inputmode="numeric" value="${game.euchres}">
+            </div>
+            <div>
+              <label for="alone-${index}">Lone Hands</label>
+              <input id="alone-${index}" type="number" min="0" step="1" inputmode="numeric" value="${game.alone}">
+            </div>
+            <div>
+              <label for="starter-${index}">Started the Deal</label>
+              <select id="starter-${index}">${buildOptions(PLAYER_OPTIONS, game.starter)}</select>
+            </div>
+            <div>
+              <label for="partner-${index}">Partner</label>
+              <select id="partner-${index}">${buildOptions(PLAYER_OPTIONS, game.partner)}</select>
+            </div>
+          </div>
+        `;
+        gamesContainer.appendChild(row);
+
+        ['gamePoints', 'euchres', 'alone', 'starter', 'partner'].forEach((field) => {
+          const input = row.querySelector(`#${field}-${index}`);
+          const handler = (event) => {
+            state.games[index][field] = event.target.value;
+            updateSummary();
+            saveState();
+          };
+          input.addEventListener('input', handler);
+          input.addEventListener('change', handler);
+        });
+      });
+    }
+
+    function updateSummary() {
+      let total = 0;
+      let entered = 0;
+      state.games.forEach((game, index) => {
+        const rowTotal = gameTotal(game);
+        total += rowTotal;
+        const hasAnyValue = [game.gamePoints, game.euchres, game.alone, game.starter, game.partner]
+          .some(v => String(v).trim() !== '');
+        if (hasAnyValue) entered += 1;
+        const chip = document.getElementById(`game-total-${index}`);
+        if (chip) chip.textContent = rowTotal;
+      });
+      grandTotalEl.textContent = total;
+      gamesEnteredEl.textContent = `${entered} / 7`;
+    }
+
+    playerNameSelect.addEventListener('change', (e) => {
+      state.playerName = e.target.value;
+      saveState();
+    });
+
+    playerNumberSelect.addEventListener('change', (e) => {
+      state.playerNumber = e.target.value;
+      saveState();
+    });
+
+    clearBtn.addEventListener('click', () => {
+      const confirmed = window.confirm('Start a new night and clear all saved scores?');
+      if (!confirmed) return;
+      state = cloneDefaultState();
+      renderTopDropdowns();
+      renderGames();
+      updateSummary();
+      localStorage.removeItem(STORAGE_KEY);
+      saveStatus.textContent = 'Night cleared';
+    });
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.classList.remove('hidden');
+    });
+
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.classList.add('hidden');
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js');
+      });
+    }
+
+    renderTopDropdowns();
+    renderGames();
+    updateSummary();
+  </script>
+</body>
+</html>
